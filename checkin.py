@@ -586,11 +586,9 @@ async def main():
 			if success:
 				success_count += 1
 
-			should_notify_this_account = new_api_checkin is not None and new_api_checkin.state in (
-				'awarded',
-				'confirmed',
-			)
-			need_notify = need_notify or should_notify_this_account
+			# 每次运行都推送签到结果（含「今日已签到」），便于每日确认任务状态
+			should_notify_this_account = True
+			need_notify = True
 
 			if not success:
 				should_notify_this_account = True
@@ -707,7 +705,7 @@ async def main():
 
 		print(notify_content)
 		notify.push_message('AnyRouter Check-in Alert', notify_content, msg_type='text')
-		print('[NOTIFY] Notification sent due to failures or balance changes')
+		print('[NOTIFY] Daily check-in notification sent')
 	else:
 		print('[INFO] All accounts successful and no balance changes detected, notification skipped')
 
