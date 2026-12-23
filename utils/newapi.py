@@ -134,7 +134,7 @@ def execute_new_api_checkin(client: httpx.Client, url: str, headers: dict) -> Ch
 			award = _read_award(payload)
 			if award is not None:
 				day, quota = award
-				return CheckinResult('awarded', f'{day} 签到成功，获得 {quota} 额度')
+				return CheckinResult('awarded', f'{day} 签到成功，获得 ${quota / 500000:.2f}（{quota} quota）')
 			reason = '提交响应缺少有效的签到日期或奖励'
 		# These responses explicitly deny the write or require a user action.
 		if response.status_code in (401, 403, 404, 429) or reason.startswith(('站点要求', '站点未启用')):
