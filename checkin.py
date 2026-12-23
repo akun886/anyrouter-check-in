@@ -49,6 +49,7 @@ from utils.proxy import get_playwright_proxy, get_proxy_server
 load_dotenv()
 
 BALANCE_HASH_FILE = 'balance_hash.txt'
+NOTIFY_DATE_FILE = 'notify_date.txt'
 
 
 def load_balance_hash():
@@ -69,6 +70,26 @@ def save_balance_hash(balance_hash):
 			f.write(balance_hash)
 	except Exception as e:
 		print(f'Warning: Failed to save balance hash: {e}')
+
+
+def load_last_notify_date():
+	"""加载上次推送通知的日期，用于每日去重"""
+	try:
+		if os.path.exists(NOTIFY_DATE_FILE):
+			with open(NOTIFY_DATE_FILE, 'r', encoding='utf-8') as f:
+				return f.read().strip()
+	except Exception:  # nosec B110
+		pass
+	return None
+
+
+def save_notify_date(date_str):
+	"""保存本次推送通知的日期"""
+	try:
+		with open(NOTIFY_DATE_FILE, 'w', encoding='utf-8') as f:
+			f.write(date_str)
+	except Exception as e:
+		print(f'Warning: Failed to save notify date: {e}')
 
 
 def generate_balance_hash(balances):
@@ -674,7 +695,8 @@ async def main():
 	if current_balance_hash:
 		save_balance_hash(current_balance_hash)
 
-	if need_notify and notification_content:
+	today = datetime.now().strftime('%Y-%m-%d')
+	if need_notify and notification_content and load_last_notify_date() != today:
 		summary = [
 			'[STATS] Check-in result statistics:',
 			f'[SUCCESS] Success: {success_count}/{total_count}',
@@ -705,7 +727,10 @@ async def main():
 
 		print(notify_content)
 		notify.push_message('AnyRouter Check-in Alert', notify_content, msg_type='text')
+		save_notify_date(today)
 		print('[NOTIFY] Daily check-in notification sent')
+	elif need_notify and notification_content:
+		print('[INFO] Already notified today, skip duplicate push')
 	else:
 		print('[INFO] All accounts successful and no balance changes detected, notification skipped')
 
